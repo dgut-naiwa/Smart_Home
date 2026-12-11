@@ -1,0 +1,86 @@
+package com.smarthome.scene;
+
+import com.smarthome.command.CommandInvoker;
+import com.smarthome.command.SetBrightnessCommand;
+import com.smarthome.command.SetTemperatureCommand;
+import com.smarthome.command.TurnOffCommand;
+import com.smarthome.command.TurnOnCommand;
+import com.smarthome.core.Command;
+import com.smarthome.core.DeviceComponent;
+import com.smarthome.core.DeviceContainer;
+import com.smarthome.core.DeviceRegistry;
+import com.smarthome.core.LightCapable;
+import com.smarthome.core.TemperatureAdjustable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 场景管理器：登记场景、克隆场景，并把场景动作转换为命令后执行。
+ */
+public class SceneManager {
+
+    private final Map<String, Scene> scenes = new LinkedHashMap<String, Scene>();
+    private final DeviceRegistry registry;
+    private final CommandInvoker invoker;
+
+    public SceneManager(DeviceRegistry registry, CommandInvoker invoker) {
+        this.registry = registry;
+        this.invoker = invoker;
+    }
+
+    public void registerScene(Scene scene) {
+        scenes.put(scene.getName(), scene);
+        System.out.println("[场景] 已登记场景：" + scene.getName() + "（" + scene.getActions().size() + " 个动作）");
+    }
+
+    public Scene getScene(String name) {
+        return scenes.get(name);
+    }
+
+    public List<Scene> getAllScenes() {
+        return new ArrayList<Scene>(scenes.values());
+    }
+
+    /** 应用场景到全部设备。 */
+    public void applyScene(String sceneName) {
+        Scene scene = scenes.get(sceneName);
+        if (scene == null) {
+            System.out.println("[场景] 未找到场景：" + sceneName);
+            return;
+        }
+        System.out.println("[场景] 切换到「" + sceneName + "」");
+        for (Scene.SceneAction action : scene.getActions()) {
+            DeviceComponent target = registry.get(action.getDeviceName());
+            if (target == null) {
+                System.out.println("  [跳过] 未找到设备：" + action.getDeviceName());
+                continue;
+            }
+            Command command = buildCommand(target, action);
+            if (command == null) {
+                System.out.println("  [跳过] 设备不支持该动作：" + action);
+                continue;
+            }
+            invoker.execute(command);
+        }
+    }
+
+    private Command buildCommand(DeviceComponent target, Scene.SceneAction action) {
+        String type = action.getActionType();
+        if (Scene.ACTION_ON.equals(type)) {
+            return new TurnOnCommand(target);
+        }
+        if (Scene.ACTION_OFF.equals(type)) {
+            return new TurnOffCommand(target);
+        }
+        if (Scene.ACTION_BRIGHTNESS.equals(type) && target instanceof LightCapable) {
+            return new SetBrightnessCommand((LightCapable) target, (int) action.getValue());
+        }
+        if (Scene.ACTION_TEMPERATURE.equals(type) && target instanceof TemperatureAdjustable) {
+            return new SetTemperatureCommand((TemperatureAdjustable) target, action.getValue());
+        }
+        return null;
+    }
+}
