@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 设备组（组合模式中的 Composite）：可包含单个设备，也可包含其他设备组。
  */
-public class DeviceGroup implements DeviceComponent {
+public class DeviceGroup implements DeviceContainer {
 
     protected final String name;
     protected final String type;
@@ -85,6 +85,7 @@ public class DeviceGroup implements DeviceComponent {
         return sb.toString();
     }
 
+    @Override
     public DeviceComponent find(String target) {
         if (name.equals(target)) {
             return this;
