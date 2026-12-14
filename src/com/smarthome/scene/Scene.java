@@ -1,12 +1,13 @@
 package com.smarthome.scene;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
  * 场景（原型模式中的 Prototype）：保存一组设备动作，支持克隆后局部修改。
  */
-public class Scene {
+public class Scene implements Cloneable {
 
     public static final String ACTION_ON = "ON";
     public static final String ACTION_OFF = "OFF";
@@ -38,6 +39,38 @@ public class Scene {
 
     public void addAction(String deviceName, String actionType, double value) {
         actions.add(new SceneAction(deviceName, actionType, value));
+    }
+
+    /** 局部修改：覆盖已有动作的参数，没有则追加新动作。 */
+    public void overrideAction(String deviceName, String actionType, double value) {
+        for (SceneAction action : actions) {
+            if (action.getDeviceName().equals(deviceName) && action.getActionType().equals(actionType)) {
+                action.setValue(value);
+                return;
+            }
+        }
+        actions.add(new SceneAction(deviceName, actionType, value));
+    }
+
+    /** 删除指定设备的指定动作。 */
+    public void removeAction(String deviceName, String actionType) {
+        Iterator<SceneAction> iterator = actions.iterator();
+        while (iterator.hasNext()) {
+            SceneAction action = iterator.next();
+            if (action.getDeviceName().equals(deviceName) && action.getActionType().equals(actionType)) {
+                iterator.remove();
+            }
+        }
+    }
+
+    /** 原型模式：复制场景及其全部动作，动作对象也复制一份，避免互相影响。 */
+    @Override
+    public Scene clone() {
+        Scene copy = new Scene(name);
+        for (SceneAction action : actions) {
+            copy.addAction(action.copy());
+        }
+        return copy;
     }
 
     @Override

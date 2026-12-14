@@ -44,6 +44,19 @@ public class SceneManager {
         return new ArrayList<Scene>(scenes.values());
     }
 
+    /** 原型模式：基于已有场景克隆出新场景。 */
+    public Scene cloneScene(String baseName, String newName) {
+        Scene base = scenes.get(baseName);
+        if (base == null) {
+            throw new IllegalArgumentException("场景不存在：" + baseName);
+        }
+        Scene copy = base.clone();
+        copy.setName(newName);
+        scenes.put(newName, copy);
+        System.out.println("[场景] 基于「" + baseName + "」克隆出新场景「" + newName + "」");
+        return copy;
+    }
+
     /** 应用场景到全部设备。 */
     public void applyScene(String sceneName) {
         Scene scene = scenes.get(sceneName);
