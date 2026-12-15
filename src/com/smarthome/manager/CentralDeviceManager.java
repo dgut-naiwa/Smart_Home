@@ -89,7 +89,7 @@ public class CentralDeviceManager implements DeviceRegistry {
             throw new IllegalArgumentException("未注册的设备类型：" + type);
         }
         SmartDevice device = factory.create(name, room);
-        register(device);
+        device.init(this);
         return device;
     }
 

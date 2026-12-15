@@ -25,6 +25,24 @@ public abstract class SmartDevice implements DeviceComponent {
     /** 设备激活，由子类给出具体动作。 */
     protected abstract void activate();
 
+    /**
+     * 模板方法：固定“自检 -> 注册 -> 激活”的初始化流程，具体步骤由子类实现。
+     */
+    public final void init(com.smarthome.core.DeviceRegistry registry) {
+        System.out.println("[初始化] " + name + "：开始初始化");
+        System.out.println("  1) 自检");
+        if (!selfCheck()) {
+            System.out.println("  自检未通过，" + name + " 放弃接入");
+            return;
+        }
+        System.out.println("  2) 注册");
+        registry.register(this);
+        System.out.println("  3) 激活");
+        activate();
+        activated = true;
+        System.out.println("[初始化] " + name + "：接入完成（房间：" + room + "）");
+    }
+
     public String getRoom() {
         return room;
     }
