@@ -59,16 +59,22 @@ public class SceneManager {
 
     /** 应用场景到全部设备。 */
     public void applyScene(String sceneName) {
+        applyScene(sceneName, null);
+    }
+
+    /** 应用场景到指定房间或设备组；scope 为 null 时在全部设备中查找。 */
+    public void applyScene(String sceneName, DeviceComponent scope) {
         Scene scene = scenes.get(sceneName);
         if (scene == null) {
             System.out.println("[场景] 未找到场景：" + sceneName);
             return;
         }
-        System.out.println("[场景] 切换到「" + sceneName + "」");
+        System.out.println("[场景] 切换到「" + sceneName + "」"
+                + (scope == null ? "" : "，作用范围：" + scope.getName()));
         for (Scene.SceneAction action : scene.getActions()) {
-            DeviceComponent target = registry.get(action.getDeviceName());
+            DeviceComponent target = resolve(action.getDeviceName(), scope);
             if (target == null) {
-                System.out.println("  [跳过] 未找到设备：" + action.getDeviceName());
+                System.out.println("  [跳过] 当前范围内没有设备：" + action.getDeviceName());
                 continue;
             }
             Command command = buildCommand(target, action);
@@ -78,6 +84,16 @@ public class SceneManager {
             }
             invoker.execute(command);
         }
+    }
+
+    private DeviceComponent resolve(String deviceName, DeviceComponent scope) {
+        if (scope == null) {
+            return registry.get(deviceName);
+        }
+        if (scope instanceof DeviceContainer) {
+            return ((DeviceContainer) scope).find(deviceName);
+        }
+        return scope.getName().equals(deviceName) ? scope : null;
     }
 
     private Command buildCommand(DeviceComponent target, Scene.SceneAction action) {
